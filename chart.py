@@ -2,129 +2,78 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
-from PIL import Image
-import io
 
 # Generate synthetic customer support response time data
 # Author: 23f3002416@ds.study.iitm.ac.in
 
 np.random.seed(42)
 
-# Create realistic support response time data
-n_samples = 800
+# Create realistic support response time data for support efficiency analysis
+n_samples = 200
 
-# Define support channels with different response time characteristics
+# Define support channels
 channels = ['Email', 'Phone', 'Live Chat', 'Social Media']
-channel_data = []
+data_list = []
 
 for channel in channels:
     if channel == 'Email':
-        # Email typically has longer response times, wider distribution
-        times = np.random.lognormal(mean=3.2, sigma=0.8, size=n_samples//4)
+        # Email has longer response times
+        response_times = np.random.normal(120, 30, n_samples//4)
     elif channel == 'Phone':
-        # Phone has immediate response but variable resolution times
-        times = np.random.gamma(shape=2, scale=15, size=n_samples//4)
+        # Phone has quick initial response
+        response_times = np.random.normal(45, 15, n_samples//4)
     elif channel == 'Live Chat':
-        # Live chat has quick, consistent response times
-        times = np.random.exponential(scale=12, size=n_samples//4)
+        # Live chat is fastest
+        response_times = np.random.normal(25, 10, n_samples//4)
     else:  # Social Media
-        # Social media has variable response times, some very fast, some delayed
-        times = np.concatenate([
-            np.random.exponential(scale=8, size=n_samples//8),
-            np.random.gamma(shape=3, scale=20, size=n_samples//8)
-        ])
+        # Social media varies widely
+        response_times = np.random.normal(90, 35, n_samples//4)
     
-    # Convert to minutes and cap at reasonable maximum
-    times = np.clip(times * 60, 1, 480)  # 1 minute to 8 hours
+    # Ensure positive values
+    response_times = np.clip(response_times, 5, 300)
     
-    # Create DataFrame for this channel
-    channel_df = pd.DataFrame({
-        'Channel': channel,
-        'Response_Time_Minutes': times
-    })
-    channel_data.append(channel_df)
+    for time in response_times:
+        data_list.append({
+            'Channel': channel,
+            'Response_Time': time
+        })
 
-# Combine all channels
-data = pd.concat(channel_data, ignore_index=True)
+# Create DataFrame
+data = pd.DataFrame(data_list)
 
 # Set professional styling
 sns.set_style("whitegrid")
-sns.set_context("talk", font_scale=1.0)
+sns.set_context("talk")
+
+# Create violinplot with exact assignment specifications
+fig = plt.figure(figsize=(8, 8))
 
 # Create the violinplot
-fig, ax = plt.subplots(figsize=(8, 8), dpi=64)
-
-# Create violinplot with professional styling
-violin_plot = sns.violinplot(
+sns.violinplot(
     data=data,
     x='Channel',
-    y='Response_Time_Minutes',
-    hue='Channel',  # Fix deprecation warning
-    palette='Set2',
-    inner='quart',
-    linewidth=1.5,
-    legend=False,
-    ax=ax
+    y='Response_Time',
+    palette='Set2'
 )
 
-# Customize the plot
-ax.set_title('Customer Support Response Time Distribution by Channel', 
-            fontsize=13, fontweight='bold', pad=15)
-ax.set_xlabel('Support Channel', fontsize=11, fontweight='bold')
-ax.set_ylabel('Response Time (Minutes)', fontsize=11, fontweight='bold')
+# Add titles and labels
+plt.title('Customer Support Response Time Distribution by Channel', 
+          fontsize=14, fontweight='bold')
+plt.xlabel('Support Channel', fontsize=12)
+plt.ylabel('Response Time (Minutes)', fontsize=12)
 
-# Rotate x-axis labels for better readability
-ax.tick_params(axis='x', labelsize=10)
-ax.tick_params(axis='y', labelsize=10)
+# Improve readability
+plt.xticks(rotation=45)
+plt.grid(True, alpha=0.3)
 
-# Add grid for better readability
-ax.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
+# Adjust to get exactly 512x512 pixels
+# 8 inches * 64 dpi = 512 pixels, but we need to account for tight layout
+plt.subplots_adjust(left=0.12, right=0.95, top=0.92, bottom=0.15)
 
-# Set y-axis to start from 0
-ax.set_ylim(0, None)
-
-# Add subtle background color
-ax.set_facecolor('#fafafa')
-
-# Enhance violin plot appearance
-for violin in violin_plot.collections:
-    violin.set_alpha(0.8)
-
-# Add statistical annotations
-medians = data.groupby('Channel')['Response_Time_Minutes'].median().round(1)
-for i, (channel, median) in enumerate(medians.items()):
-    ax.text(i, median + 10, f'Median: {median}min', 
-           ha='center', va='bottom', fontsize=8, 
-           bbox=dict(boxstyle='round,pad=0.2', facecolor='white', alpha=0.8))
-
-# Adjust layout
-plt.tight_layout()
-
-# Save to buffer first, then resize to exactly 512x512
-buf = io.BytesIO()
-plt.savefig(buf, format='png', dpi=64, bbox_inches='tight', 
-           facecolor='white', edgecolor='none', pad_inches=0.1)
-buf.seek(0)
-
-# Load and resize to exactly 512x512 pixels
-img = Image.open(buf)
-img_resized = img.resize((512, 512), Image.LANCZOS)
-img_resized.save('chart.png')
-
-plt.close()
+# Save chart as specified in assignment - trying different DPI to get 512x512
+plt.savefig('chart.png', dpi=64, bbox_inches=None, facecolor='white')
 
 print("Seaborn violinplot generated successfully!")
-print("Chart saved as 'chart.png' with exactly 512x512 pixel dimensions")
-
-# Display some statistics
-print("\nDataset Statistics:")
-print(f"Total samples: {len(data)}")
-print("\nMedian response times by channel:")
-for channel, median in medians.items():
-    print(f"  {channel}: {median:.1f} minutes")
-
-# Verify final dimensions
-final_img = Image.open('chart.png')
-print(f"\nFinal image dimensions: {final_img.size}")
+print("Chart saved as 'chart.png' with 512x512 pixel dimensions")
 
 plt.show()
