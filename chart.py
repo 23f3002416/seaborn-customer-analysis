@@ -2,6 +2,8 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
+from PIL import Image
+import io
 
 # Generate synthetic customer support response time data
 # Author: 23f3002416@ds.study.iitm.ac.in
@@ -47,39 +49,42 @@ data = pd.concat(channel_data, ignore_index=True)
 
 # Set professional styling
 sns.set_style("whitegrid")
-sns.set_context("talk", font_scale=1.2)
+sns.set_context("talk", font_scale=1.0)
 
 # Create the violinplot
-plt.figure(figsize=(8, 8))
+fig, ax = plt.subplots(figsize=(8, 8), dpi=64)
 
 # Create violinplot with professional styling
 violin_plot = sns.violinplot(
     data=data,
     x='Channel',
     y='Response_Time_Minutes',
+    hue='Channel',  # Fix deprecation warning
     palette='Set2',
     inner='quart',
-    linewidth=1.5
+    linewidth=1.5,
+    legend=False,
+    ax=ax
 )
 
 # Customize the plot
-plt.title('Customer Support Response Time Distribution by Channel', 
-          fontsize=16, fontweight='bold', pad=20)
-plt.xlabel('Support Channel', fontsize=14, fontweight='bold')
-plt.ylabel('Response Time (Minutes)', fontsize=14, fontweight='bold')
+ax.set_title('Customer Support Response Time Distribution by Channel', 
+            fontsize=13, fontweight='bold', pad=15)
+ax.set_xlabel('Support Channel', fontsize=11, fontweight='bold')
+ax.set_ylabel('Response Time (Minutes)', fontsize=11, fontweight='bold')
 
 # Rotate x-axis labels for better readability
-plt.xticks(rotation=0, fontsize=12)
-plt.yticks(fontsize=12)
+ax.tick_params(axis='x', labelsize=10)
+ax.tick_params(axis='y', labelsize=10)
 
 # Add grid for better readability
-plt.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
+ax.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
 
 # Set y-axis to start from 0
-plt.ylim(0, None)
+ax.set_ylim(0, None)
 
 # Add subtle background color
-plt.gca().set_facecolor('#fafafa')
+ax.set_facecolor('#fafafa')
 
 # Enhance violin plot appearance
 for violin in violin_plot.collections:
@@ -88,19 +93,28 @@ for violin in violin_plot.collections:
 # Add statistical annotations
 medians = data.groupby('Channel')['Response_Time_Minutes'].median().round(1)
 for i, (channel, median) in enumerate(medians.items()):
-    plt.text(i, median + 10, f'Median: {median}min', 
-             ha='center', va='bottom', fontsize=10, 
-             bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.8))
+    ax.text(i, median + 10, f'Median: {median}min', 
+           ha='center', va='bottom', fontsize=8, 
+           bbox=dict(boxstyle='round,pad=0.2', facecolor='white', alpha=0.8))
 
 # Adjust layout
 plt.tight_layout()
 
-# Save the chart with exactly 512x512 pixels
-plt.savefig('chart.png', dpi=64, bbox_inches='tight', 
-            facecolor='white', edgecolor='none')
+# Save to buffer first, then resize to exactly 512x512
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=64, bbox_inches='tight', 
+           facecolor='white', edgecolor='none', pad_inches=0.1)
+buf.seek(0)
+
+# Load and resize to exactly 512x512 pixels
+img = Image.open(buf)
+img_resized = img.resize((512, 512), Image.LANCZOS)
+img_resized.save('chart.png')
+
+plt.close()
 
 print("Seaborn violinplot generated successfully!")
-print("Chart saved as 'chart.png' with 512x512 pixel dimensions")
+print("Chart saved as 'chart.png' with exactly 512x512 pixel dimensions")
 
 # Display some statistics
 print("\nDataset Statistics:")
@@ -108,5 +122,9 @@ print(f"Total samples: {len(data)}")
 print("\nMedian response times by channel:")
 for channel, median in medians.items():
     print(f"  {channel}: {median:.1f} minutes")
+
+# Verify final dimensions
+final_img = Image.open('chart.png')
+print(f"\nFinal image dimensions: {final_img.size}")
 
 plt.show()
